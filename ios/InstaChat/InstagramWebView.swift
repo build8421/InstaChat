@@ -101,35 +101,49 @@ struct InstagramWebView: UIViewRepresentable {
 
             let urlString = url.absoluteString.lowercased()
             let host = url.host?.lowercased() ?? ""
+            let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+
+            // Allow embedded subframes (such as reCAPTCHA / Meta captcha iframes) unless user clicked a link
+            if !isMainFrame && navigationAction.navigationType != .linkActivated {
+                decisionHandler(.allow)
+                return
+            }
 
             // 1. Block feeds, explore, reels, and notification feeds -> redirect back to Direct Inbox
-            if urlString.contains("/reels/") ||
+            if isMainFrame && (
+               urlString.contains("/reels/") ||
                urlString.contains("/explore/") ||
                urlString.contains("/notifications") ||
                urlString.contains("/activity") ||
-               urlString == "https://www.instagram.com/" {
+               urlString == "https://www.instagram.com/"
+            ) {
                 decisionHandler(.cancel)
                 webView.load(URLRequest(url: DirectChatConfig.inboxURL))
                 return
             }
 
-            // 2. Open external non-Meta links in default mobile browser
+            // 2. Open external non-Meta/non-captcha links in default mobile browser
             if let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                 let isMetaDomain = host.contains("instagram.com") ||
                                    host.contains("facebook.com") ||
                                    host.contains("meta.com") ||
                                    host.contains("accountscenter") ||
                                    host.contains("cdninstagram.com") ||
-                                   host.contains("fbcdn.net")
+                                   host.contains("fbcdn.net") ||
+                                   host.contains("fbsbx.com")
 
-                if !isMetaDomain {
+                let isCaptchaDomain = host.contains("recaptcha.net") ||
+                                      host.contains("gstatic.com") ||
+                                      (host.contains("google.com") && urlString.contains("/recaptcha"))
+
+                if !isMetaDomain && !isCaptchaDomain {
                     decisionHandler(.cancel)
                     UIApplication.shared.open(url)
                     return
                 }
             }
 
-            // 3. Allow everything else (direct messaging, auth/2FA, static assets, internal schemes)
+            // 3. Allow everything else (direct messaging, auth/2FA, captcha, static assets, internal schemes)
             decisionHandler(.allow)
         }
 

@@ -140,8 +140,8 @@ enum DistractionFreeScripts {
         // 2. Clean DOM and handle page states
         function cleanDOM() {
             var path = (window.location.pathname || '').toLowerCase();
-            // Preserve full rendering on login and verification pages
-            if (path.includes('/accounts/') || path.includes('/login') || path.includes('/challenge/')) {
+            // Preserve full rendering on login, verification, and captcha pages
+            if (path.includes('/accounts/') || path.includes('/login') || path.includes('/challenge/') || path.includes('/captcha')) {
                 document.body.classList.add('auth-page');
             } else {
                 document.body.classList.remove('auth-page');
@@ -179,12 +179,12 @@ enum DistractionFreeScripts {
         )
     }
 
-    /// Script for DOM cleaning injected at document end.
+    /// Script for DOM cleaning injected at document end in the main frame.
     static func makeUserScript() -> WKUserScript {
         return WKUserScript(
             source: injectionJS,
             injectionTime: .atDocumentEnd,
-            forMainFrameOnly: false
+            forMainFrameOnly: true
         )
     }
 }
